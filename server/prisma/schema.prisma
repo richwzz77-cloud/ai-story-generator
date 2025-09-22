@@ -1,0 +1,93 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  username  String   @unique
+  password  String
+  avatar    String?
+  bio       String?
+  settings  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // 关联
+  stories   Story[]
+  comments  Comment[]
+  likes     Like[]
+
+  @@map("users")
+}
+
+model Story {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  genre       String   // 故事类型：fantasy, scifi, mystery, etc.
+  status      String   @default("active") // active, completed, archived
+  isPublic    Boolean  @default(false)
+  content     String   // 故事内容，包含交互历史
+  settings    String?  // AI 参数设置
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // 关联
+  authorId    String
+  author      User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  comments    Comment[]
+  likes       Like[]
+  branches    StoryBranch[]
+
+  @@map("stories")
+}
+
+model StoryBranch {
+  id        String   @id @default(cuid())
+  name      String
+  content   String   // 分支内容
+  createdAt DateTime @default(now())
+
+  // 关联
+  parentStoryId String
+  parentStory   Story  @relation(fields: [parentStoryId], references: [id], onDelete: Cascade)
+
+  @@map("story_branches")
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  content   String
+  createdAt DateTime @default(now())
+
+  // 关联
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  storyId   String
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@map("comments")
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  // 关联
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  storyId   String
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, storyId])
+  @@map("likes")
+}
